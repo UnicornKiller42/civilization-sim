@@ -1,0 +1,11 @@
+{
+  "name": "civilization-sim",
+  "version": "1.0.0",
+  "description": "Watch a tiny civilization rise and fall in your browser",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tiny World: watch a civilization rise and fall</title>
+  <meta name="description" content="A tiny civilization runs itself in your browser. Settlements appear, trade, fight and collapse.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1118'/%3E%3Cpath d='M6 24l6-12 5 8 3-5 6 9z' fill='%23ffb21f'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">Tiny World</div>
+    <p class="what">You're watching a tiny world run itself: settlements appear, trade, fight and collapse. Nothing to control.</p>
+  </header>
+
+  <main class="layout">
+    <section class="stage">
+      <div class="mapwrap" id="mapwrap">
+        <canvas id="map" aria-label="Map of the simulated world"></canvas>
+        <div class="tip" id="tip" hidden></div>
+        <div class="badge" id="badge" hidden>Paused</div>
+        <div class="overlay" id="overlay" hidden>
+          <div class="card">
+            <h2>The world is empty</h2>
+            <p>Every settlement is gone. Nothing is left but the ruins.</p>
+            <button class="primary" id="overlayNew" type="button">Start a new world</button>
+          </div>
+        </div>
+      </div>
+      <div class="controls">
+        <button id="play" class="primary" type="button" aria-label="Pause">⏸ Pause</button>
+        <div class="speed" role="group" aria-label="Speed in years per second">
+          <span class="lbl">Years per second</span>
+          <button type="button" data-speed="1">1</button>
+          <button type="button" data-speed="4" aria-pressed="true">4</button>
+          <button type="button" data-speed="16">16</button>
+          <button type="button" data-speed="64">64</button>
+        </div>
+        <button id="newWorld" type="button">🎲 New world</button>
+        <span class="seed" id="seed"></span>
+      </div>
+      <div class="key" aria-hidden="true">
+        <span><i class="d"></i> people</span>
+        <span><i class="d trader"></i> traders</span>
+        <span><i class="d settler"></i> settlers</span>
+        <span><i class="d soldier"></i> soldiers</span>
+        <span><i class="route"></i> trade route</span>
+        <span class="muted">Colours are different peoples. Hover a settlement for details.</span>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="stats" aria-live="off">
+        <div class="stat"><b id="sYear">0</b><span>Year</span></div>
+        <div class="stat"><b id="sPop">0</b><span>People</span></div>
+        <div class="stat"><b id="sTowns">0</b><span>Settlements</span></div>
+        <div class="stat"><b id="sWars">0</b><span>Wars</span></div>
+      </div>
+      <ul class="peoples" id="peoples"></ul>
+      <canvas id="chart" width="600" height="110" aria-label="Population of each people over time"></canvas>
+      <h2 class="chronicle-title">Chronicle</h2>
+      <ol class="chronicle" id="chronicle" role="log"></ol>
+    </aside>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
