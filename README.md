@@ -8,7 +8,7 @@ Four small peoples settle a randomly generated world with seas, plains, forests 
 
 - Pause, change the speed (years per second) or start a new world. Space pauses, N starts a new world.
 - Every world has a seed in the address (`#seed=2026`), so you can share a world.
-- Hover a settlement for details. Click a line in the chronicle to find the place on the map.
+- Hover a settlement for details. Click a settlement or a traveler to follow it; a card keeps its story from the chronicle. Click a line in the chronicle to find the place on the map.
 
 ## Run it yourself
 

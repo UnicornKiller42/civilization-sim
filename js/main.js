@@ -11,6 +11,7 @@ const ICON = {
   famine: '🌾', drought: '☀️', revolt: '✊', merge: '🏘️', collapse: '🔥',
 };
 const BIG = new Set(['war', 'plague', 'revolt', 'collapse', 'tech']);
+const ROLE_LABEL = ['A resident', 'A trader', 'A soldier', 'A settler', 'Heading home'];
 
 let sim = null;
 let playing = true;
@@ -32,6 +33,7 @@ function start(seed) {
   acc = 0; alpha = 1; lastYear = -1; logIdx = 0;
   $('chronicle').innerHTML = '';
   $('overlay').hidden = true;
+  $('follow').hidden = true;
   $('seed').textContent = `World #${seed}`;
   setPlaying(true);
   updateYearly();
@@ -77,6 +79,7 @@ function pumpLog() {
     list.insertBefore(li, list.firstChild);
   }
   while (list.children.length > 120) list.removeChild(list.lastChild);
+  if (renderer.focus) fillFollow();
 }
 
 function updateLive() {
@@ -147,7 +150,7 @@ function frame(t) {
     pumpLog();
     if (sim.ended) { updateLive(); $('overlay').hidden = false; setPlaying(false); }
   }
-  if (t - lastUi > 250) { lastUi = t; updateLive(); }
+  if (t - lastUi > 250) { lastUi = t; updateLive(); if (renderer.focus) fillFollow(); }
   renderer.draw(alpha, t / 1000);
   requestAnimationFrame(frame);
 }
@@ -164,13 +167,137 @@ canvas.addEventListener('mousemove', (ev) => {
   const tier = TIERS[s.tier].name;
   tip.innerHTML = `<i class="sw" style="background:${f.color}"></i><b></b> · ${tier} · ${s.pop} people · the ${f.name}`;
   tip.querySelector('b').textContent = s.name;
-  tip.hidden = false;
+  const same = renderer.focus && renderer.focus.k === 's' && renderer.focus.id === s.id;
+  tip.hidden = !!same;
   const wr = $('mapwrap').getBoundingClientRect();
   const left = Math.min(ev.clientX - wr.left + 14, wr.width - tip.offsetWidth - 6);
   tip.style.left = Math.max(6, left) + 'px';
   tip.style.top = Math.max(6, ev.clientY - wr.top - 38) + 'px';
 });
 canvas.addEventListener('mouseleave', () => { renderer.hover = null; $('tip').hidden = true; });
+
+// --- follow a settlement or traveler ---
+function worldFromEvent(ev) {
+  const r = canvas.getBoundingClientRect();
+  return { x: ((ev.clientX - r.left) / r.width) * W, y: ((ev.clientY - r.top) / r.height) * H };
+}
+
+function clearFocus() {
+  renderer.focus = null;
+  $('follow').hidden = true;
+}
+
+function setFocus(fo) {
+  renderer.focus = fo;
+  $('follow').hidden = false;
+  $('tip').hidden = true;
+  fillFollow();
+}
+
+function fillLog(list, events) {
+  list.innerHTML = '';
+  const rows = events.length > 10 ? events.slice(-10) : events;
+  if (!rows.length) {
+    const li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = 'Nothing in the chronicle yet.';
+    list.appendChild(li);
+    return;
+  }
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const e = rows[i];
+    const li = document.createElement('li');
+    const yr = document.createElement('span');
+    yr.className = 'yr';
+    yr.textContent = `Year ${e.year}`;
+    const tx = document.createElement('span');
+    tx.className = 'tx';
+    tx.textContent = `${ICON[e.kind] || '•'} ${e.text}`;
+    li.appendChild(yr);
+    li.appendChild(tx);
+    list.appendChild(li);
+  }
+}
+
+function fillFollow() {
+  const fo = renderer.focus;
+  if (!fo) { $('follow').hidden = true; return; }
+  let title = '', meta = '', sub = '', color = '#58708a', events = [];
+  if (fo.k === 's') {
+    const s = sim.settlements[fo.id];
+    if (!s) { clearFocus(); return; }
+    const f = sim.factions[s.faction];
+    color = f.color;
+    title = s.name;
+    const age = sim.year - s.born;
+    const years = age === 1 ? '1 year old' : `${age} years old`;
+    if (!s.alive) {
+      meta = `Gone · once the ${f.name}`;
+      sub = s.born === sim.year ? 'Founded and lost this year' : `Founded in year ${s.born}`;
+    } else {
+      const tier = TIERS[s.tier].name;
+      meta = `${tier[0].toUpperCase() + tier.slice(1)} · ${s.pop.toLocaleString('en-US')} people · the ${f.name}`;
+      sub = age <= 0 ? `Founded this year` : `Founded in year ${s.born} · ${years}`;
+    }
+    events = sim.log.filter((e) => e.text.includes(s.name) || (e.x !== undefined && Math.hypot(e.x - s.x, e.y - s.y) < 1.2));
+  } else {
+    const i = sim.personByUid(fo.uid);
+    if (i < 0) {
+      title = fo.label || 'A traveler';
+      color = fo.color || color;
+      meta = fo.people ? `Gone · once of the ${fo.people}` : 'Gone from the world';
+      sub = '';
+      events = fo.f >= 0 ? sim.log.filter((e) => e.f === fo.f) : [];
+    } else {
+      const f = sim.factions[sim.factionOf(i)];
+      const home = sim.settlements[sim.home[i]];
+      const role = sim.role[i];
+      const age = sim.age[i];
+      color = f.color;
+      title = ROLE_LABEL[role] || 'A traveler';
+      meta = `the ${f.name} · ${age === 1 ? '1 year old' : age + ' years old'}`;
+      if (role === 4) sub = `To ${home.name}`;
+      else if (role !== 0 && sim.tgt[i] >= 0 && sim.settlements[sim.tgt[i]]) {
+        const dest = sim.settlements[sim.tgt[i]];
+        sub = dest.id === home.id ? `From ${home.name}` : `From ${home.name}, bound for ${dest.name}`;
+      } else sub = `From ${home.name}`;
+      events = sim.log.filter((e) => e.f === f.id);
+      fo.label = title; fo.color = color; fo.people = f.name; fo.f = f.id;
+    }
+  }
+  $('followSw').style.background = color;
+  $('followName').textContent = title;
+  $('followMeta').textContent = meta;
+  $('followSub').textContent = sub;
+  $('followSub').hidden = !sub;
+  fillLog($('followLog'), events);
+  $('follow').hidden = false;
+}
+
+canvas.addEventListener('click', (ev) => {
+  const { x, y } = worldFromEvent(ev);
+  const tilePx = canvas.getBoundingClientRect().width / W;
+  const settleR = Math.max(2.6, 28 / tilePx);
+  const travelR = Math.max(1.4, 22 / tilePx);
+  const i = sim.travelerAt(x, y, travelR);
+  const s = sim.nearestSettlement(x, y, () => true, settleR);
+  if (i >= 0) {
+    const pd = Math.hypot(sim.px[i] - x, sim.py[i] - y);
+    const sd = s ? Math.hypot(s.x - x, s.y - y) : 99;
+    if (!s || pd < sd * 0.75) {
+      setFocus({ k: 'p', uid: sim.uid[i] });
+      renderer.ping(sim.px[i], sim.py[i]);
+      return;
+    }
+  }
+  if (s) {
+    setFocus({ k: 's', id: s.id });
+    renderer.ping(s.x, s.y);
+    return;
+  }
+  clearFocus();
+});
+$('followClose').addEventListener('click', (e) => { e.stopPropagation(); clearFocus(); });
 
 // --- controls ---
 // Let Space always mean pause/play, even right after clicking a button.
@@ -187,6 +314,7 @@ window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLButtonElement && e.code === 'Space') return;
   if (e.code === 'Space') { e.preventDefault(); if (!sim.ended) setPlaying(!playing); }
   else if (e.key === 'n' || e.key === 'N') newWorld();
+  else if (e.key === 'Escape' && renderer.focus) clearFocus();
 });
 window.addEventListener('hashchange', () => {
   const s = seedFromHash();

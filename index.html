@@ -20,6 +20,18 @@
         <canvas id="map" aria-label="Map of the simulated world"></canvas>
         <div class="tip" id="tip" hidden></div>
         <div class="badge" id="badge" hidden>Paused</div>
+        <aside class="follow" id="follow" hidden>
+          <button type="button" class="follow-close" id="followClose" aria-label="Stop following">×</button>
+          <div class="follow-head">
+            <i class="sw" id="followSw"></i>
+            <div class="follow-titles">
+              <div class="follow-name" id="followName"></div>
+              <div class="follow-meta" id="followMeta"></div>
+              <div class="follow-sub" id="followSub"></div>
+            </div>
+          </div>
+          <ol class="follow-log" id="followLog"></ol>
+        </aside>
         <div class="overlay" id="overlay" hidden>
           <div class="card">
             <h2>The world is empty</h2>
@@ -46,7 +58,7 @@
         <span><i class="d settler"></i> settlers</span>
         <span><i class="d soldier"></i> soldiers</span>
         <span><i class="route"></i> trade route</span>
-        <span class="muted">Colours are different peoples. Hover a settlement for details.</span>
+        <span class="muted">Colours are different peoples. Tap a settlement or a traveler to follow them.</span>
       </div>
     </section>
 

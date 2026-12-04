@@ -46,9 +46,10 @@ export class Sim {
     this.wait = new Int16Array(cap); this.pi = new Int32Array(cap);
     this.role = new Uint8Array(cap); this.leg = new Uint8Array(cap);
     this.age = new Uint8Array(cap); this.dead = new Uint8Array(cap);
+    this.uid = new Int32Array(cap); this.nextUid = 1;
     this.path = new Array(cap).fill(null);
     this._soa = [this.px, this.py, this.ox, this.oy, this.tx, this.ty, this.jx, this.jy, this.home,
-      this.tgt, this.wait, this.pi, this.role, this.leg, this.age, this.dead];
+      this.tgt, this.wait, this.pi, this.role, this.leg, this.age, this.dead, this.uid];
 
     this.settlements = [];
     this.factions = [];
@@ -132,6 +133,7 @@ export class Sim {
     this.py[i] = this.oy[i] = this.ty[i] = y;
     this.home[i] = home; this.role[i] = 0; this.leg[i] = 0; this.age[i] = age;
     this.dead[i] = 0; this.tgt[i] = -1; this.wait[i] = this.rng.int(30); this.pi[i] = 0;
+    this.uid[i] = this.nextUid++;
     this.path[i] = null; this.jx[i] = this.jy[i] = 0;
     return i;
   }
@@ -924,5 +926,22 @@ export class Sim {
       peoples: this.factions.filter((f) => f.alive).length,
       wars: this.wars.size,
     };
+  }
+
+  personByUid(uid) {
+    if (!uid) return -1;
+    for (let i = 0; i < this.n; i++) if (this.uid[i] === uid) return i;
+    return -1;
+  }
+
+  // Travelers only: residents sit in the settlement, so a click there picks the town.
+  travelerAt(x, y, maxD = 1.2) {
+    let best = -1, bd = maxD;
+    for (let i = 0; i < this.n; i++) {
+      if (this.dead[i] || this.role[i] === 0) continue;
+      const d = Math.hypot(this.px[i] - x, this.py[i] - y);
+      if (d < bd) { bd = d; best = i; }
+    }
+    return best;
   }
 }

@@ -55,3 +55,25 @@ test('over a few worlds, wars and collapses happen', () => {
   }
   for (const k of ['war', 'plague', 'merge', 'tech']) assert.ok(kinds.has(k), `saw ${k}`);
 });
+
+test('a person can still be found after others die', () => {
+  const sim = new Sim(2026);
+  const uid = sim.uid[0];
+  const x = sim.px[0], y = sim.py[0];
+  for (let i = 1; i < sim.n; i++) sim.killPerson(i);
+  sim.compact();
+  assert.equal(sim.n, 1);
+  assert.equal(sim.personByUid(uid), 0);
+  assert.equal(sim.uid[0], uid);
+  assert.ok(Math.hypot(sim.px[0] - x, sim.py[0] - y) < 1e-6);
+});
+
+test('travelerAt ignores townsfolk and finds a traveler', () => {
+  const sim = new Sim(7);
+  const i = 0;
+  const x = sim.px[i], y = sim.py[i];
+  assert.equal(sim.travelerAt(x, y, 2), -1, 'a resident is not a traveler');
+  const dest = sim.settlements.find((s) => s.id !== sim.home[i]) || sim.settlements[0];
+  sim.sendTo(i, dest.id, 1);
+  assert.equal(sim.travelerAt(sim.px[i], sim.py[i], 2), i);
+});

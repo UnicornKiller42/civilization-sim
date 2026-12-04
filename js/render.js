@@ -98,6 +98,7 @@ export class Renderer {
     this.terr.width = W; this.terr.height = H;
     this.effects = [];
     this.hover = null;
+    this.focus = null;
   }
 
   setSim(sim) {
@@ -107,6 +108,7 @@ export class Renderer {
     this.xs = new Float32Array(sim.cap);
     this.ys = new Float32Array(sim.cap);
     this.effects = [];
+    this.focus = null;
     this.updateTerritory();
   }
 
@@ -160,6 +162,7 @@ export class Renderer {
     for (const s of sim.settlements) if (s.alive) this.drawSettlement(s);
     this.drawPeople(alpha);
     this.drawEffects(now);
+    this.drawFocus(alpha, now);
     this.drawLabels();
   }
 
@@ -337,6 +340,45 @@ export class Renderer {
     this.effects = keep;
   }
 
+  drawFocus(alpha, now) {
+    const fo = this.focus, sim = this.sim, ctx = this.ctx;
+    if (!fo || !sim) return;
+    let x, y, color, gone = false, rad = 10;
+    if (fo.k === 's') {
+      const s = sim.settlements[fo.id];
+      if (!s) return;
+      x = s.x * T; y = s.y * T;
+      color = sim.factions[s.faction] ? sim.factions[s.faction].color : '#fff';
+      gone = !s.alive;
+      rad = 11 + s.tier * 3;
+    } else {
+      const i = sim.personByUid(fo.uid);
+      if (i < 0) {
+        if (fo.x == null) return;
+        x = fo.x; y = fo.y; color = fo.color || '#fff'; gone = true;
+      } else {
+        x = this.xs[i]; y = this.ys[i];
+        color = sim.factions[this.fidx[i]].color;
+        fo.x = x; fo.y = y; fo.color = color;
+      }
+      rad = 8;
+    }
+    const pulse = 0.55 + 0.45 * Math.sin(now * 4.2);
+    ctx.save();
+    ctx.strokeStyle = gone ? 'rgba(255,255,255,0.55)' : color;
+    ctx.globalAlpha = gone ? 0.5 : 0.95;
+    ctx.lineWidth = 2.2 * U;
+    ctx.beginPath();
+    ctx.arc(x, y, (rad + 3.5 * pulse) * U, 0, 6.283);
+    ctx.stroke();
+    ctx.globalAlpha = gone ? 0.25 : 0.35;
+    ctx.lineWidth = 1.2 * U;
+    ctx.beginPath();
+    ctx.arc(x, y, (rad + 7 + 2 * pulse) * U, 0, 6.283);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   drawLabels() {
     const sim = this.sim, ctx = this.ctx;
     ctx.save();
@@ -347,7 +389,7 @@ export class Renderer {
     ctx.lineWidth = 3.2 * U;
     for (const s of sim.settlements) {
       if (!s.alive) continue;
-      const show = s.tier >= 2 || s === this.hover;
+      const show = s.tier >= 2 || s === this.hover || (this.focus && this.focus.k === 's' && this.focus.id === s.id);
       if (!show) continue;
       const y = s.y * T - (s.tier >= 2 ? 12 : 8) * U - (s.tier >= 3 ? 2 * U : 0);
       ctx.strokeStyle = 'rgba(8,12,18,0.85)';
